@@ -1,0 +1,36 @@
+# ENG-006, ENG-078 — la verifica della macchina in remoto.
+# Il profilo «matrice» e' quello portabile (solo Python + PyYAML, niente bubblewrap,
+# niente node, niente profili DSH): gira su Linux, Windows, macOS arm64 e macOS Intel
+# (macos-15-intel). La batteria completa resta quella locale: tests/ci.py --full.
+name: verifica
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  matrice:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+          - macos-15-intel
+        python: ["3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: dipendenze
+        run: python -m pip install --quiet pyyaml
+      - name: compilazione
+        run: python -m compileall -q tools tests
+      - name: batteria portabile
+        run: python tests/ci.py --matrice
